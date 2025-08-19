@@ -1,0 +1,77 @@
+---
+title: "MetaMetrics_App"
+author: "Hannah Phung"
+date: "2025-08-19"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+# Load packages
+library(psych)      # for alpha, item analysis
+library(dplyr)      # for data manipulation
+library(ggplot2)    # for plots
+
+# Read data
+df <- read.csv("student_responses.csv")
+
+# Check structure
+str(df)
+summary(df)
+
+# Separate ID and responses
+responses <- df[ , -1]  # drop student ID
+
+# -----------------------
+# Item-level analysis
+# -----------------------
+
+# Item difficulty = mean proportion correct
+item_difficulty <- colMeans(responses, na.rm = TRUE)
+
+# Item discrimination (item-total correlation)
+total_score <- rowSums(responses, na.rm = TRUE)
+item_discrimination <- sapply(responses, function(x) cor(x, total_score, use="pairwise.complete.obs"))
+
+# Combine into summary table
+item_stats <- data.frame(
+  Item = colnames(responses),
+  Difficulty = round(item_difficulty, 3),
+  Discrimination = round(item_discrimination, 3)
+)
+
+print(item_stats)
+
+# -----------------------
+# Test-level analysis
+# -----------------------
+
+# Score distribution
+summary(total_score)
+hist(total_score, main = "Total Score Distribution", xlab = "Score", col = "lightblue")
+
+# Cronbach’s alpha
+alpha_results <- psych::alpha(responses)
+print(alpha_results$total)   # overall alpha
+print(alpha_results$item.stats)  # item-level details
+
+# -----------------------
+# Visualization
+# -----------------------
+
+# Plot item difficulty
+ggplot(item_stats, aes(x = Item, y = Difficulty)) +
+  geom_col(fill = "steelblue") +
+  ylim(0,1) +
+  labs(title = "Item Difficulty (Proportion Correct)", y = "Difficulty")
+
+# Plot item discrimination
+ggplot(item_stats, aes(x = Item, y = Discrimination)) +
+  geom_col(fill = "darkorange") +
+  labs(title = "Item-Total Correlations", y = "Discrimination")
+
+```
+
